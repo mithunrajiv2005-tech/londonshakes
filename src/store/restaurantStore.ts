@@ -2,10 +2,15 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { 
   MenuItem, 
+  MenuCategory,
+  UpcomingEvent,
+  PrivateEventType,
   menuItems as initialMenuItems,
   restaurantInfo as initialRestaurantInfo,
   chef as initialChef,
-  upcomingEvents as initialUpcomingEvents
+  upcomingEvents as initialUpcomingEvents,
+  menuCategories as initialMenuCategories,
+  privateEventTypes as initialPrivateEventTypes
 } from '../data/restaurantData';
 
 export interface CartItem {
@@ -51,6 +56,9 @@ export interface Order {
     city: string;
   };
   status: 'preparing' | 'out for delivery' | 'delivered' | 'cancelled';
+  paymentMethod: 'upi' | 'cod' | 'card_on_delivery';
+  upiTxnId?: string;
+  paymentStatus: 'unpaid' | 'pending_verification' | 'paid';
   createdAt: string;
 }
 
@@ -87,19 +95,37 @@ interface RestaurantState {
 
   // Orders
   orders: Order[];
-  placeOrder: () => string;
+  placeOrder: (paymentMethod?: Order['paymentMethod'], upiTxnId?: string) => string;
   updateOrderStatus: (id: string, status: Order['status']) => void;
+  updateOrderPaymentStatus: (id: string, status: Order['paymentStatus']) => void;
 
   // Menu Management (for Admin override)
   menuItems: MenuItem[];
-  addMenuItem: (item: Omit<MenuItem, 'id'>) => void;
+  addMenuItem: (item: Omit<MenuItem, 'id' | 'gradient'> & { gradient?: string; image?: string | null }) => void;
   deleteMenuItem: (id: string) => void;
   updateMenuItem: (id: string, updated: Partial<MenuItem>) => void;
+
+  // Menu Categories Management
+  menuCategories: MenuCategory[];
+  addMenuCategory: (category: MenuCategory) => void;
+  deleteMenuCategory: (id: string) => void;
+  updateMenuCategory: (id: string, updated: Partial<MenuCategory>) => void;
+
+  // Upcoming Events Management
+  upcomingEvents: UpcomingEvent[];
+  addUpcomingEvent: (event: Omit<UpcomingEvent, 'id' | 'gradient'> & { gradient?: string; image?: string | null }) => void;
+  deleteUpcomingEvent: (id: string) => void;
+  updateUpcomingEvent: (id: string, updated: Partial<UpcomingEvent>) => void;
+
+  // Private Events Management
+  privateEventTypes: PrivateEventType[];
+  addPrivateEventType: (event: Omit<PrivateEventType, 'id'>) => void;
+  deletePrivateEventType: (id: string) => void;
+  updatePrivateEventType: (id: string, updated: Partial<PrivateEventType>) => void;
 
   // Site Settings Management (CMS)
   restaurantInfo: typeof initialRestaurantInfo;
   chef: typeof initialChef;
-  upcomingEvents: typeof initialUpcomingEvents;
   updateRestaurantInfo: (info: Partial<typeof initialRestaurantInfo>) => void;
   updateChefInfo: (chef: Partial<typeof initialChef>) => void;
   updateUpcomingEvents: (events: typeof initialUpcomingEvents) => void;
@@ -214,10 +240,12 @@ export const useRestaurantStore = create<RestaurantState>()(
 
       // Orders
       orders: [],
-      placeOrder: () => {
+      placeOrder: (paymentMethod = 'cod', upiTxnId = '') => {
         const id = 'ORD-' + Math.random().toString(36).substring(2, 8).toUpperCase();
         const items = get().cart.items;
-        const total = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+        const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+        const deliveryFee = get().cart.type === 'delivery' ? 30 : 0;
+        const total = subtotal + deliveryFee;
         const newOrder: Order = {
           id,
           items,
@@ -225,6 +253,9 @@ export const useRestaurantStore = create<RestaurantState>()(
           type: get().cart.type,
           address: get().cart.address,
           status: 'preparing',
+          paymentMethod,
+          upiTxnId,
+          paymentStatus: paymentMethod === 'upi' ? 'pending_verification' : 'unpaid',
           createdAt: new Date().toISOString(),
         };
 
@@ -239,6 +270,11 @@ export const useRestaurantStore = create<RestaurantState>()(
           orders: state.orders.map((o) => (o.id === id ? { ...o, status } : o)),
         }));
       },
+      updateOrderPaymentStatus: (id, status) => {
+        set((state) => ({
+          orders: state.orders.map((o) => (o.id === id ? { ...o, paymentStatus: status } : o)),
+        }));
+      },
 
       // Menu overrides
       menuItems: initialMenuItems,
@@ -247,6 +283,8 @@ export const useRestaurantStore = create<RestaurantState>()(
         const newItem: MenuItem = {
           ...item,
           id,
+          gradient: item.gradient || 'food-photo-dinner',
+          image: item.image || null,
         };
         set((state) => ({
           menuItems: [...state.menuItems, newItem],
@@ -265,10 +303,84 @@ export const useRestaurantStore = create<RestaurantState>()(
         }));
       },
 
+      // Menu Categories
+      menuCategories: initialMenuCategories,
+      addMenuCategory: (category) => {
+        set((state) => ({
+          menuCategories: [...state.menuCategories, category],
+        }));
+      },
+      deleteMenuCategory: (id) => {
+        set((state) => ({
+          menuCategories: state.menuCategories.filter((c) => c.id !== id),
+        }));
+      },
+      updateMenuCategory: (id, updated) => {
+        set((state) => ({
+          menuCategories: state.menuCategories.map((c) =>
+            c.id === id ? { ...c, ...updated } : c
+          ),
+        }));
+      },
+
+      // Upcoming Events
+      upcomingEvents: initialUpcomingEvents,
+      addUpcomingEvent: (event) => {
+        const id = 'event-' + Math.random().toString(36).substring(2, 8);
+        const newEvent: UpcomingEvent = {
+          ...event,
+          id,
+          gradient: event.gradient || 'linear-gradient(135deg, #0e0514, #190924, #0e0514)',
+          image: event.image || null,
+        };
+        set((state) => ({
+          upcomingEvents: [...state.upcomingEvents, newEvent],
+        }));
+      },
+      deleteUpcomingEvent: (id) => {
+        set((state) => ({
+          upcomingEvents: state.upcomingEvents.filter((e) => e.id !== id),
+        }));
+      },
+      updateUpcomingEvent: (id, updated) => {
+        set((state) => ({
+          upcomingEvents: state.upcomingEvents.map((e) =>
+            e.id === id ? { ...e, ...updated } : e
+          ),
+        }));
+      },
+
+      // Private Events
+      privateEventTypes: initialPrivateEventTypes,
+      addPrivateEventType: (event) => {
+        const id = 'private-' + Math.random().toString(36).substring(2, 8);
+        const newEvent: PrivateEventType = {
+          ...event,
+          id,
+          rooms: event.rooms || [],
+          includes: event.includes || [],
+          image: event.image || null,
+        };
+        set((state) => ({
+          privateEventTypes: [...state.privateEventTypes, newEvent],
+        }));
+      },
+      deletePrivateEventType: (id) => {
+        set((state) => ({
+          privateEventTypes: state.privateEventTypes.filter((e) => e.id !== id),
+        }));
+      },
+      updatePrivateEventType: (id, updated) => {
+        set((state) => ({
+          privateEventTypes: state.privateEventTypes.map((e) =>
+            e.id === id ? { ...e, ...updated } : e
+          ),
+        }));
+      },
+
       // Site Settings Management (CMS)
       restaurantInfo: initialRestaurantInfo,
       chef: initialChef,
-      upcomingEvents: initialUpcomingEvents,
       updateRestaurantInfo: (info) => {
         set((state) => ({
           restaurantInfo: { ...state.restaurantInfo, ...info }

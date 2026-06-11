@@ -11,6 +11,16 @@ export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
   const [isOpenNow, setIsOpenNow] = useState(false);
 
+  const locationConfig = restaurantInfo?.location;
+  let mapSrc = "";
+  if (locationConfig?.googleMapsEmbedUrl) {
+    mapSrc = locationConfig.googleMapsEmbedUrl;
+  } else if (locationConfig?.latitude && locationConfig?.longitude) {
+    mapSrc = `https://maps.google.com/maps?q=${locationConfig.latitude},${locationConfig.longitude}&z=16&output=embed`;
+  } else {
+    mapSrc = `https://maps.google.com/maps?q=${encodeURIComponent(locationConfig?.fullAddress || "T-22, 3rd Floor, near Goldighi Mall Office, Premtala, Silchar")}&z=16&output=embed`;
+  }
+
   useEffect(() => {
     // Check if open now based on restaurant hours (11:00 to 22:00)
     const checkOpenStatus = () => {
@@ -232,48 +242,39 @@ export default function ContactPage() {
 
           </div>
 
-          {/* Styled Map Placeholder */}
+          {/* Google Maps Location */}
           <div style={{ background: '#0a0a0a', border: '1px solid var(--dark-border)', padding: '24px' }}>
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: 'var(--cream)', marginBottom: '16px' }}>
-              Map Location
-            </h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: 'var(--cream)' }}>
+                Google Maps Location
+              </h3>
+              {locationConfig?.latitude && locationConfig?.longitude && (
+                <span style={{ fontSize: '0.68rem', fontFamily: 'monospace', color: 'var(--text-secondary)' }}>
+                  Coordinates: {locationConfig.latitude}° N, {locationConfig.longitude}° E
+                </span>
+              )}
+            </div>
             
-            {/* Visual Grid representing map grids */}
             <div 
               style={{ 
-                height: '380px',
-                background: 'radial-gradient(circle at 50% 50%, #1a1a1a 0%, #0d0d0d 70%, #050505 100%)',
+                height: '400px',
                 border: '1px solid var(--dark-border-2)',
                 position: 'relative',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
                 overflow: 'hidden'
               }}
             >
-              {/* Graphic map lines */}
-              <div 
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  opacity: 0.05,
-                  backgroundImage: 'linear-gradient(var(--gold) 1px, transparent 1px), linear-gradient(90deg, var(--gold) 1px, transparent 1px)',
-                  backgroundSize: '40px 40px'
+              <iframe
+                src={mapSrc}
+                width="100%"
+                height="100%"
+                style={{ 
+                  border: 0, 
+                  filter: 'invert(90%) hue-rotate(180deg) grayscale(30%) contrast(110%)'
                 }}
+                allowFullScreen={true}
+                loading="lazy"
+                title="Google Maps Embed Frame"
               />
-              
-              {/* Map pin element */}
-              <div style={{ textAlign: 'center', position: 'relative', zIndex: 10 }}>
-                <div style={{ width: '50px', height: '50px', background: 'var(--gold-muted)', border: '2px solid var(--gold)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px', boxShadow: '0 0 30px var(--gold)' }} className="animate-pulse">
-                  <MapPin size={20} color="var(--gold)" />
-                </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', color: 'var(--cream)' }}>
-                  {restaurantInfo?.name || "The London Shakes"}
-                </div>
-                <div style={{ fontSize: '0.68rem', letterSpacing: '0.15em', textTransform: 'uppercase', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                  Silchar 788001 · 24.8333° N, 92.8000° E
-                </div>
-              </div>
             </div>
           </div>
 

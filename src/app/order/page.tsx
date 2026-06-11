@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRestaurantStore } from '@/store/restaurantStore';
-import { ShoppingBag, MapPin, Truck, ShieldCheck, CheckCircle2, ChevronRight, Clock } from 'lucide-react';
+import { ShoppingBag, MapPin, Truck, ShieldCheck, CheckCircle2, ChevronRight, Clock, Copy, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
 
@@ -12,6 +12,7 @@ export default function OrderPage() {
   const placeOrder = useRestaurantStore((state) => state.placeOrder);
   const setDeliveryAddress = useRestaurantStore((state) => state.setDeliveryAddress);
   const updateOrderStatus = useRestaurantStore((state) => state.updateOrderStatus);
+  const restaurantInfo = useRestaurantStore((state) => state.restaurantInfo);
 
   // Form states
   const [addressForm, setAddressForm] = useState({
@@ -23,7 +24,9 @@ export default function OrderPage() {
     city: cart.address.city || '',
   });
 
-  const [paymentGateway, setPaymentGateway] = useState<'stripe' | 'razorpay'>('stripe');
+  const [paymentMethod, setPaymentMethod] = useState<'upi' | 'cod' | 'card_on_delivery'>('upi');
+  const [upiTxnId, setUpiTxnId] = useState('');
+  const [copiedUpi, setCopiedUpi] = useState(false);
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
 
   const cartCount = cart.items.reduce((acc, item) => acc + item.qty, 0);
@@ -57,6 +60,15 @@ export default function OrderPage() {
     setAddressForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
+  const handleCopyUpi = () => {
+    if (restaurantInfo?.paymentInfo?.upiId) {
+      navigator.clipboard.writeText(restaurantInfo.paymentInfo.upiId);
+      setCopiedUpi(true);
+      toast.success('UPI ID copied to clipboard!');
+      setTimeout(() => setCopiedUpi(false), 2000);
+    }
+  };
+
   const handlePlaceOrder = (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.items.length === 0) {
@@ -71,6 +83,10 @@ export default function OrderPage() {
       toast.error('Please complete all contact details.');
       return;
     }
+    if (paymentMethod === 'upi' && !upiTxnId.trim()) {
+      toast.error('Please enter the UPI Transaction ID / UTR Number.');
+      return;
+    }
 
     // Save address in store
     setDeliveryAddress({
@@ -83,9 +99,9 @@ export default function OrderPage() {
     });
 
     // Place the order
-    const orderId = placeOrder();
+    const orderId = placeOrder(paymentMethod, paymentMethod === 'upi' ? upiTxnId.trim() : '');
     setActiveOrderId(orderId);
-    toast.success('Payment authorized. Order created!');
+    toast.success(paymentMethod === 'upi' ? 'Order submitted! Payment verification pending.' : 'Order placed successfully!');
   };
 
   // Get active order details for tracking
@@ -121,8 +137,50 @@ export default function OrderPage() {
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', color: 'var(--cream)', marginBottom: '4px' }}>
             Order Tracking Loop
           </h2>
-          <div style={{ fontFamily: 'var(--font-sans)', color: 'var(--text-secondary)', fontSize: '0.8rem', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '40px' }}>
+          <div style={{ fontFamily: 'var(--font-sans)', color: 'var(--text-secondary)', fontSize: '0.8rem', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '16px' }}>
             ORDER ID: #{currentOrder.id}
+          </div>
+
+          {/* Payment Status Summary Card */}
+          <div style={{ background: '#0a0a0a', border: '1px solid var(--dark-border-2)', padding: '20px', marginBottom: '40px', textAlign: 'left' }}>
+            <h5 style={{ fontFamily: 'var(--font-sans)', fontSize: '0.68rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '12px' }}>
+              Invoice & Payment status
+            </h5>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.78rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Payment Method:</span>
+                <span style={{ color: 'var(--cream)', fontWeight: 600 }}>
+                  {currentOrder.paymentMethod === 'upi' ? 'UPI Scan & Transfer' : currentOrder.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Card on Delivery'}
+                </span>
+              </div>
+              {currentOrder.paymentMethod === 'upi' && (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>UPI Txn / UTR ID:</span>
+                  <span style={{ color: 'var(--cream)', fontFamily: 'monospace' }}>{currentOrder.upiTxnId}</span>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Billing Total:</span>
+                <span style={{ color: 'var(--gold)', fontWeight: 600 }}>₹{currentOrder.total}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid var(--dark-border-2)', marginTop: '4px' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Verification Status:</span>
+                <span 
+                  style={{ 
+                    fontSize: '0.65rem',
+                    padding: '2px 8px',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    fontWeight: 700,
+                    background: currentOrder.paymentStatus === 'paid' ? 'rgba(16,185,129,0.1)' : currentOrder.paymentStatus === 'pending_verification' ? 'rgba(245,158,11,0.1)' : 'rgba(239,68,68,0.1)',
+                    color: currentOrder.paymentStatus === 'paid' ? '#10b981' : currentOrder.paymentStatus === 'pending_verification' ? '#f59e0b' : '#ef4444',
+                    border: `1px solid ${currentOrder.paymentStatus === 'paid' ? 'rgba(16,185,129,0.3)' : currentOrder.paymentStatus === 'pending_verification' ? 'rgba(245,158,11,0.3)' : 'rgba(239,68,68,0.3)'}`
+                  }}
+                >
+                  {currentOrder.paymentStatus.replace('_', ' ')}
+                </span>
+              </div>
+            </div>
           </div>
 
           {/* Realtime Socket Simulation Progress Bar */}
@@ -307,41 +365,119 @@ export default function OrderPage() {
                     </>
                   )}
 
-                  {/* Payment Gateway Select */}
+                  {/* Payment Method Selector */}
                   <div style={{ borderTop: '1px solid var(--dark-border-2)', paddingTop: '24px', marginTop: '12px' }}>
-                    <label className="form-label" style={{ marginBottom: '12px', display: 'block' }}>Payment Provider</label>
-                    <div className="grid grid-cols-2 gap-3">
+                    <label className="form-label" style={{ marginBottom: '12px', display: 'block' }}>Payment Method</label>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
                       {[
-                        { key: 'stripe', name: 'Stripe', desc: 'Apple/Google Pay & Cards' },
-                        { key: 'razorpay', name: 'Razorpay', desc: 'UPI, Wallets & Cards' }
-                      ].map(gateway => (
+                        { key: 'upi', name: 'Scan & Pay (UPI)', desc: 'Instant verification' },
+                        { key: 'cod', name: 'Cash on Delivery', desc: 'Pay at your door' },
+                        { key: 'card_on_delivery', name: 'Card on Delivery', desc: 'Swipe on delivery' }
+                      ].map(method => (
                         <button
-                          key={gateway.key}
+                          key={method.key}
                           type="button"
-                          onClick={() => setPaymentGateway(gateway.key as 'stripe' | 'razorpay')}
+                          onClick={() => setPaymentMethod(method.key as 'upi' | 'cod' | 'card_on_delivery')}
                           style={{
-                            padding: '16px',
-                            background: paymentGateway === gateway.key ? 'rgba(201,168,76,0.05)' : 'var(--black)',
-                            border: paymentGateway === gateway.key ? '1px solid var(--gold)' : '1px solid var(--dark-border-2)',
+                            padding: '12px',
+                            background: paymentMethod === method.key ? 'rgba(201,168,76,0.05)' : 'var(--black)',
+                            border: paymentMethod === method.key ? '1px solid var(--gold)' : '1px solid var(--dark-border-2)',
                             color: 'var(--cream)',
                             textAlign: 'left',
                             cursor: 'pointer',
                             transition: 'all 0.3s ease'
                           }}
                         >
-                          <div style={{ fontWeight: 600, fontSize: '0.82rem', color: paymentGateway === gateway.key ? 'var(--gold)' : 'var(--cream)' }}>
-                            {gateway.name}
+                          <div style={{ fontWeight: 600, fontSize: '0.8rem', color: paymentMethod === method.key ? 'var(--gold)' : 'var(--cream)' }}>
+                            {method.name}
                           </div>
-                          <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                            {gateway.desc}
+                          <div style={{ fontSize: '0.62rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                            {method.desc}
                           </div>
                         </button>
                       ))}
                     </div>
+
+                    {/* UPI Details Display */}
+                    {paymentMethod === 'upi' && (
+                      <div style={{ background: '#0a0a0a', border: '1px solid var(--dark-border-2)', padding: '24px', marginBottom: '24px' }}>
+                        <h4 style={{ fontFamily: 'var(--font-sans)', fontSize: '0.72rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: '16px' }}>
+                          Scan to Transfer
+                        </h4>
+                        
+                        <div style={{ display: 'flex', flexDirection: 'row', gap: '20px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '20px' }}>
+                          {/* QR Code Container */}
+                          <div style={{ width: '130px', height: '130px', background: 'var(--black)', border: '1px solid var(--dark-border-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+                            {restaurantInfo.paymentInfo?.qrCodeImage ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={restaurantInfo.paymentInfo.qrCodeImage} alt="Payment QR Code" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                            ) : (
+                              <div style={{ textAlign: 'center', padding: '10px' }}>
+                                <span style={{ fontSize: '2rem', display: 'block', marginBottom: '4px' }}>📱</span>
+                                <span style={{ fontSize: '0.58rem', color: 'var(--text-muted)' }}>UPI QR Scan</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Account details */}
+                          <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', gap: '10px', minWidth: '200px' }}>
+                            <div>
+                              <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Payee Name</div>
+                              <div style={{ fontSize: '0.84rem', color: 'var(--cream)', fontWeight: 600 }}>{restaurantInfo.paymentInfo?.accountHolder || 'The London Shakes Silchar'}</div>
+                            </div>
+                            
+                            <div>
+                              <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>UPI Address / ID</div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px' }}>
+                                <span style={{ fontSize: '0.84rem', color: 'var(--gold)', fontFamily: 'monospace', fontWeight: 600 }}>
+                                  {restaurantInfo.paymentInfo?.upiId || '9706388102@ybl'}
+                                </span>
+                                <button 
+                                  type="button" 
+                                  onClick={handleCopyUpi} 
+                                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
+                                  className="hover:text-gold"
+                                >
+                                  {copiedUpi ? <Check size={12} style={{ color: '#10b981' }} /> : <Copy size={12} />}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Optional Bank Transfer details */}
+                        {(restaurantInfo.paymentInfo?.bankName && restaurantInfo.paymentInfo?.accountNumber) && (
+                          <div style={{ background: 'rgba(5,5,5,0.6)', border: '1px solid var(--dark-border-3)', padding: '12px', fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '16px' }}>
+                            <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '4px' }}>Bank Transfer Alternative:</div>
+                            <strong>Bank:</strong> {restaurantInfo.paymentInfo.bankName} <br />
+                            <strong>A/c Number:</strong> {restaurantInfo.paymentInfo.accountNumber} <br />
+                            <strong>IFSC Code:</strong> {restaurantInfo.paymentInfo.ifscCode}
+                          </div>
+                        )}
+
+                        <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.5, fontStyle: 'italic', marginBottom: '16px' }}>
+                          {restaurantInfo.paymentInfo?.instructions || 'Please scan or send the total checkout amount, then paste your Txn ID / UTR number below.'}
+                        </p>
+
+                        <div>
+                          <label className="form-label" style={{ color: 'var(--gold)' }}>UPI Transaction Reference ID / UTR *</label>
+                          <input
+                            type="text"
+                            required={paymentMethod === 'upi'}
+                            value={upiTxnId}
+                            onChange={(e) => setUpiTxnId(e.target.value)}
+                            placeholder="e.g. 617283928192"
+                            style={{ background: 'var(--black)', border: '1px solid var(--dark-border-2)', color: 'var(--cream)', width: '100%', padding: '10px 14px', fontSize: '0.82rem', fontFamily: 'monospace' }}
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <button type="submit" className="btn-gold" style={{ width: '100%', marginTop: '12px' }}>
-                    <span>Authorize Payment · ₹{cartTotal}</span>
+                    <span>
+                      {paymentMethod === 'upi' ? 'Submit Order for Verification' : `Confirm Checkout · ₹${cartTotal}`}
+                    </span>
                   </button>
                 </form>
               </div>

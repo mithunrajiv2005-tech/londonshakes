@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { privateEventTypes } from '@/data/restaurantData';
+import { useRestaurantStore } from '@/store/restaurantStore';
 import { Mail, Calendar, Users, Award, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function PrivateEventsPage() {
+  const privateEventTypes = useRestaurantStore((state) => state.privateEventTypes);
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -111,7 +112,14 @@ export default function PrivateEventsPage() {
                 className="hover:border-gold transition-colors"
               >
                 <div>
-                  <div style={{ color: 'var(--gold)', fontSize: '1.8rem', marginBottom: '16px' }}>{event.icon}</div>
+                  {event.image ? (
+                    <div style={{ height: '180px', width: '100%', position: 'relative', overflow: 'hidden', marginBottom: '24px', border: '1px solid var(--dark-border-2)' }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={event.image} alt={event.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    </div>
+                  ) : (
+                    <div style={{ color: 'var(--gold)', fontSize: '1.8rem', marginBottom: '16px' }}>{event.icon}</div>
+                  )}
                   <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', color: 'var(--cream)', marginBottom: '4px' }}>
                     {event.title}
                   </h3>

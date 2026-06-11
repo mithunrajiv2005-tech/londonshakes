@@ -11,6 +11,7 @@ export interface MenuItem {
   dietary: string[]; // 'gf', 'v', 'vg', 'df'
   allergens: string[];
   gradient: string; // Background gradient class for food photo simulation
+  image?: string | null;
 }
 
 export interface MenuCategory {
@@ -41,6 +42,7 @@ export interface UpcomingEvent {
   capacity: string;
   gradient: string;
   type: string;
+  image?: string | null;
 }
 
 export interface PrivateEventType {
@@ -52,6 +54,7 @@ export interface PrivateEventType {
   rooms: string[];
   includes: string[];
   icon: string;
+  image?: string | null;
 }
 
 export const restaurantInfo = {
@@ -63,12 +66,24 @@ export const restaurantInfo = {
     address: "T-22, 3rd Floor, near Goldighi Mall Office, Premtala",
     city: "Silchar",
     postcode: "788001",
-    fullAddress: "T-22, 3rd Floor, near Goldighi Mall Office, Premtala, Silchar — 788001"
+    fullAddress: "T-22, 3rd Floor, near Goldighi Mall Office, Premtala, Silchar — 788001",
+    latitude: "24.8208",
+    longitude: "92.8005",
+    googleMapsEmbedUrl: ""
   },
   contact: {
     phone: "+91 97063 88102",
     email: "contact@thelondonshakessilchar.com",
     instagram: "@thelondonshakes_silchar",
+  },
+  paymentInfo: {
+    upiId: "9706388102@ybl",
+    accountHolder: "The London Shakes Silchar",
+    qrCodeImage: "" as string | null,
+    bankName: "State Bank of India",
+    accountNumber: "38920192839",
+    ifscCode: "SBIN0000182",
+    instructions: "Scan the QR code or use the UPI ID above to complete your transaction, then enter your UTR / Transaction ID below to verify your payment."
   },
   hours: [
     { days: "Monday — Sunday", lunch: "11:00 — 16:00", dinner: "16:00 — 22:00" }
@@ -79,12 +94,12 @@ export const restaurantInfo = {
     { year: "2024", award: "Excellent Service Award", org: "Local Food Reviewers" }
   ],
   instagram: [
-    { id: 1, caption: "Signature KitKat Shake topped with chocolate wafers", gradient: "linear-gradient(135deg, #120c08, #2a1b10, #120c08)" },
-    { id: 2, caption: "Freshly baked Ice Cream Waffles served hot", gradient: "linear-gradient(135deg, #1c180d, #2e2417, #1c180d)" },
-    { id: 3, caption: "Double Cheese Burgers, toasted to perfection", gradient: "linear-gradient(135deg, #1c0a0c, #301416, #1c0a0c)" },
-    { id: 4, caption: "Cozy interior corners for friends & families", gradient: "linear-gradient(135deg, #0d0d0d, #1a1a1a, #0d0d0d)" },
-    { id: 5, caption: "Creamy White Sauce Pasta loaded with herbs", gradient: "linear-gradient(135deg, #080512, #130a21, #080512)" },
-    { id: 6, caption: "Refreshing Green Apple and Red Melon Mojitos", gradient: "linear-gradient(135deg, #050b12, #0e1a26, #050b12)" }
+    { id: 1, caption: "Signature KitKat Shake topped with chocolate wafers", gradient: "linear-gradient(135deg, #120c08, #2a1b10, #120c08)", image: null as string | null },
+    { id: 2, caption: "Freshly baked Ice Cream Waffles served hot", gradient: "linear-gradient(135deg, #1c180d, #2e2417, #1c180d)", image: null as string | null },
+    { id: 3, caption: "Double Cheese Burgers, toasted to perfection", gradient: "linear-gradient(135deg, #1c0a0c, #301416, #1c0a0c)", image: null as string | null },
+    { id: 4, caption: "Cozy interior corners for friends & families", gradient: "linear-gradient(135deg, #0d0d0d, #1a1a1a, #0d0d0d)", image: null as string | null },
+    { id: 5, caption: "Creamy White Sauce Pasta loaded with herbs", gradient: "linear-gradient(135deg, #080512, #130a21, #080512)", image: null as string | null },
+    { id: 6, caption: "Refreshing Green Apple and Red Melon Mojitos", gradient: "linear-gradient(135deg, #050b12, #0e1a26, #050b12)", image: null as string | null }
   ]
 };
 

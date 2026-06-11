@@ -194,20 +194,30 @@ export default function Home() {
             {featuredDishes.map((item) => (
               <div key={item.id} className="card flex flex-col justify-between h-full">
                 <div>
-                  {/* Visual Gradient/Photo Simulation */}
+                  {/* Visual Gradient/Photo/Image Simulation */}
                   <div 
-                    className={`food-photo ${item.gradient}`}
+                    className={`food-photo ${!item.image ? item.gradient : ''}`}
                     style={{ 
                       height: '240px',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      position: 'relative'
+                      position: 'relative',
+                      overflow: 'hidden'
                     }}
                   >
-                    <span style={{ fontSize: '3rem', filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.6))' }}>
-                      {item.category === 'shakes' ? '🍹' : item.category === 'burgers' ? '🍔' : '🧇'}
-                    </span>
+                    {item.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img 
+                        src={item.image} 
+                        alt={item.name} 
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: '3rem', filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.6))' }}>
+                        {item.category === 'shakes' ? '🍹' : item.category === 'burgers' ? '🍔' : '🧇'}
+                      </span>
+                    )}
                     {item.badge && (
                       <span 
                         style={{
@@ -338,40 +348,68 @@ export default function Home() {
                 style={{ 
                   background: 'var(--dark-card)',
                   border: '1px solid var(--dark-border)',
-                  padding: '40px',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  minHeight: '380px'
+                  minHeight: '460px',
+                  overflow: 'hidden'
                 }}
                 className="hover:border-gold transition-colors"
               >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--gold)', fontSize: '0.72rem', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '16px' }}>
-                    <Calendar size={14} />
-                    <span>{event.date}</span>
+                {(event.image || event.gradient) && (
+                  <div 
+                    style={{ 
+                      height: '180px', 
+                      width: '100%', 
+                      position: 'relative', 
+                      background: !event.image ? event.gradient : 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      overflow: 'hidden',
+                      borderBottom: '1px solid var(--dark-border-2)'
+                    }}
+                  >
+                    {event.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img 
+                        src={event.image} 
+                        alt={event.title} 
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: '3rem', opacity: 0.15 }}>📅</span>
+                    )}
                   </div>
-                  <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.5rem', color: 'var(--cream)', marginBottom: '8px' }}>
-                    {event.title}
-                  </h3>
-                  <div style={{ fontFamily: 'var(--font-serif)', color: 'var(--gold)', fontSize: '0.9rem', fontStyle: 'italic', marginBottom: '20px' }}>
-                    {event.subtitle}
+                )}
+                <div style={{ padding: '32px', flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--gold)', fontSize: '0.72rem', letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: '16px' }}>
+                      <Calendar size={14} />
+                      <span>{event.date}</span>
+                    </div>
+                    <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', color: 'var(--cream)', marginBottom: '8px' }}>
+                      {event.title}
+                    </h3>
+                    <div style={{ fontFamily: 'var(--font-serif)', color: 'var(--gold)', fontSize: '0.85rem', fontStyle: 'italic', marginBottom: '16px' }}>
+                      {event.subtitle}
+                    </div>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', lineHeight: 1.6, marginBottom: '20px' }}>
+                      {event.description}
+                    </p>
                   </div>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', lineHeight: 1.8, marginBottom: '24px' }}>
-                    {event.description}
-                  </p>
-                </div>
-                
-                <div style={{ borderTop: '1px solid var(--dark-border-2)', paddingTop: '20px' }}>
-                  <div className="flex justify-between items-center text-xs mb-6">
-                    <span style={{ color: 'var(--text-secondary)' }}>Tickets: {event.price}</span>
-                    <span style={{ color: 'var(--gold)' }}>{event.capacity}</span>
+                  
+                  <div style={{ borderTop: '1px solid var(--dark-border-2)', paddingTop: '16px' }}>
+                    <div className="flex justify-between items-center text-xs mb-4">
+                      <span style={{ color: 'var(--text-secondary)' }}>Tickets: {event.price}</span>
+                      <span style={{ color: 'var(--gold)' }}>{event.capacity}</span>
+                    </div>
+                    <Link href="/reservations">
+                      <button className="btn-outline w-full" style={{ padding: '10px 0', fontSize: '0.68rem' }}>
+                        Book Seat
+                      </button>
+                    </Link>
                   </div>
-                  <Link href="/reservations">
-                    <button className="btn-outline w-full" style={{ padding: '12px 0', fontSize: '0.68rem' }}>
-                      Book Seat
-                    </button>
-                  </Link>
                 </div>
               </div>
             ))}
@@ -389,16 +427,25 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {restaurantInfo.instagram.map((item) => (
+            {restaurantInfo.instagram.map((item: any) => (
               <div 
                 key={item.id}
-                className="instagram-cell aspect-square flex items-center justify-center relative group"
+                className="instagram-cell aspect-square flex items-center justify-center relative group overflow-hidden"
                 style={{ 
-                  background: item.gradient,
+                  background: !item.image ? item.gradient : 'none',
                   border: '1px solid var(--dark-border)'
                 }}
               >
-                <span style={{ fontSize: '1.8rem', filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.5))' }}>📷</span>
+                {item.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img 
+                    src={item.image} 
+                    alt={item.caption} 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  <span style={{ fontSize: '1.8rem', filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.5))' }}>📷</span>
+                )}
                 {/* Hover overlay details */}
                 <div 
                   className="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center p-4 text-center transition-all duration-300"

@@ -1,17 +1,22 @@
 'use client';
 
 import React, { useState } from 'react';
-import { menuCategories, MenuItem } from '@/data/restaurantData';
+import { MenuItem } from '@/data/restaurantData';
 import { useRestaurantStore } from '@/store/restaurantStore';
 import toast from 'react-hot-toast';
 import { ShoppingBag, Flame, Sparkles } from 'lucide-react';
 
 export default function MenuPage() {
+  const menuCategories = useRestaurantStore((state) => state.menuCategories);
   const [activeCategory, setActiveCategory] = useState('shakes');
   const menuItems = useRestaurantStore((state) => state.menuItems);
   const addToCart = useRestaurantStore((state) => state.addToCart);
 
-  const filteredItems = menuItems.filter(item => item.category === activeCategory);
+  // Safe check: fallback if active category is deleted
+  const activeCatObj = menuCategories.find(c => c.id === activeCategory) || menuCategories[0];
+  const currentCategory = activeCatObj?.id || 'shakes';
+
+  const filteredItems = menuItems.filter(item => item.category === currentCategory);
 
   // Group items by course (e.g. "Small Plates", "Mains", etc.)
   const courses = Array.from(new Set(filteredItems.map(item => item.course)));
@@ -69,9 +74,9 @@ export default function MenuPage() {
             <button
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
-              className={`menu-tab ${activeCategory === cat.id ? 'active' : ''}`}
+              className={`menu-tab ${currentCategory === cat.id ? 'active' : ''}`}
             >
-              <span className="mr-2 text-[0.62rem]" style={{ color: activeCategory === cat.id ? 'var(--gold)' : 'var(--text-muted)' }}>
+              <span className="mr-2 text-[0.62rem]" style={{ color: currentCategory === cat.id ? 'var(--gold)' : 'var(--text-muted)' }}>
                 {cat.icon}
               </span>
               {cat.label}
@@ -131,18 +136,29 @@ export default function MenuPage() {
                           key={item.id}
                           className="flex gap-6 items-start pb-8 border-b border-dark-border-2"
                         >
-                          {/* Photo Placeholder */}
+                           {/* Photo Placeholder / Image */}
                           <div 
-                            className={`food-photo ${item.gradient} flex-shrink-0 w-24 h-24`}
+                            className={`food-photo ${!item.image ? item.gradient : ''} flex-shrink-0 w-24 h-24`}
                             style={{ 
                               border: '1px solid rgba(201, 168, 76, 0.1)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              fontSize: '2rem'
+                              fontSize: '2rem',
+                              overflow: 'hidden',
+                              position: 'relative'
                             }}
                           >
-                            <span>{item.category === 'shakes' ? '🍹' : item.category === 'drinks' ? '☕' : item.category === 'waffles' ? '🧇' : item.category === 'burgers' ? '🍔' : item.category === 'pastas' ? '🍝' : '🍽️'}</span>
+                            {item.image ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img 
+                                src={item.image} 
+                                alt={item.name} 
+                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                              />
+                            ) : (
+                              <span>{item.category === 'shakes' ? '🍹' : item.category === 'drinks' ? '☕' : item.category === 'waffles' ? '🧇' : item.category === 'burgers' ? '🍔' : item.category === 'pastas' ? '🍝' : '🍽️'}</span>
+                            )}
                           </div>
 
                           {/* Details */}
